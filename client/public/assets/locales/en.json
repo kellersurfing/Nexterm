@@ -1502,7 +1502,11 @@
           "sshKey": "SSH Private Key",
           "passphrase": "Passphrase (optional)",
           "passphrasePlaceholder": "Enter passphrase (optional)",
-          "passphrasePlaceholderEdit": "Leave blank to keep current passphrase"
+          "passphrasePlaceholderEdit": "Leave blank to keep current passphrase",
+          "usernameTemplate": "Username Template (optional)",
+          "usernameTemplateToggle": "Use username template",
+          "usernameTemplatePlaceholder": "e.g. DOMAIN\\{username}+Role+DOMAIN\\{serverName}",
+          "usernameTemplateHelp": "Placeholders: {username}, {user}, {domain}, {serverName}, {ip}, {port}. The username is built dynamically per server entry at connect time."
         },
         "authTypes": {
           "password": "Password",
@@ -2005,6 +2009,9 @@
       "identities": {
         "identityName": "Identity Name",
         "username": "Username",
+        "usernameTemplateToggle": "Use username template",
+        "usernameTemplate": "Username template",
+        "usernameTemplatePlaceholder": "e.g. DOMAIN\\{username}+Role+DOMAIN\\{serverName}",
         "authentication": "Authentication",
         "passwordField": "Password",
         "userPassword": "Password",

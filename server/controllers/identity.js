@@ -85,7 +85,7 @@ module.exports.listIdentities = async (accountId, { transaction = null, withUsag
         [...entryLinks, ...folderLinks].forEach(row => usedIds.add(row.identityId));
     }
 
-    const format = (i, scope) => ({ id: i.id, name: i.name, type: i.type, username: i.username, organizationId: i.organizationId, accountId: i.accountId, entryId: i.entryId || null, ...(withUsage ? { inUse: usedIds.has(i.id) } : {}), scope });
+    const format = (i, scope) => ({ id: i.id, name: i.name, type: i.type, username: i.username, usernameTemplate: i.usernameTemplate || null, organizationId: i.organizationId, accountId: i.accountId, entryId: i.entryId || null, ...(withUsage ? { inUse: usedIds.has(i.id) } : {}), scope });
     return [...personal.map(i => format(i, 'personal')), ...org.map(i => format(i, 'organization'))];
 };
 

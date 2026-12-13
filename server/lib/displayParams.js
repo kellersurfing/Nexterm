@@ -41,7 +41,10 @@ const buildRdpParams = async (cfg, identity, accountId) => {
     if (identity) {
         let username = identity.username;
         const credentials = await resolveCredentials(identity);
-        if (username?.includes("\\")) {
+        // Template-built usernames (e.g. PAM gateway logon strings) are passed
+        // verbatim - they may legitimately contain backslashes that are not a
+        // DOMAIN\user separator.
+        if (username?.includes("\\") && !identity.templateApplied) {
             const [domain, user] = username.split("\\");
             params.domain = domain;
             username = user;

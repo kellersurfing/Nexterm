@@ -11,6 +11,7 @@ import { SectionBlock, SettingRow } from "@/common/components/SectionedDialog";
 import Field from "@/common/components/Field";
 import Tooltip from "@/common/components/Tooltip";
 import { useToast } from "@/common/contexts/ToastContext.jsx";
+import Checkbox from "@/common/components/Checkbox/index.js";
 
 const isNewId = (id) => !id || String(id).startsWith("new-");
 
@@ -20,6 +21,7 @@ export const buildIdentityPayload = (identity, fallbackName = "") => {
     const payload = {
         name: identity.name?.trim() || username || fallbackName,
         username,
+        usernameTemplate: identity.usernameTemplate?.trim() || null,
         type: authType,
     };
     if (identity.organizationId) payload.organizationId = identity.organizationId;
@@ -50,6 +52,8 @@ const Identity = ({ identity, onPatch, onDelete, onMoveToOrg, orgId, allowedAuth
     const isOrg = identity.scope === "organization";
     const [name, setName] = useState(identity.name || "");
     const [username, setUsername] = useState(identity.username || "");
+    const [usernameTemplate, setUsernameTemplate] = useState(identity.usernameTemplate || "");
+    const [useTemplate, setUseTemplate] = useState(!!identity.usernameTemplate);
     const [authType, setAuthType] = useState(identity.authType || identity.type || (allowedAuthTypes?.[0] || "password"));
     const [password, setPassword] = useState(identity.password || "");
     const [sshKey, setSshKey] = useState(identity.sshKey || null);
@@ -79,14 +83,14 @@ const Identity = ({ identity, onPatch, onDelete, onMoveToOrg, orgId, allowedAuth
     useEffect(() => {
         if (!edited.current) return;
         onPatch(identity.id, {
-            name, username, authType,
+            name, username, usernameTemplate, authType,
             ...(authType === "password" || authType === "password-only"
                 ? { password, passwordTouched: pwTouched || isNew || password !== "" }
                 : authType === "both"
                 ? { password, passwordTouched: pwTouched || isNew || password !== "", sshKey, passphrase, passphraseTouched: ppTouched || passphrase !== "" }
                 : { sshKey, passphrase, passphraseTouched: ppTouched || passphrase !== "" }),
         });
-    }, [name, username, authType, password, sshKey, passphrase, identity.id, pwTouched, ppTouched, isNew]);
+    }, [name, username, usernameTemplate, authType, password, sshKey, passphrase, identity.id, pwTouched, ppTouched, isNew]);
 
     const showUsername = authType !== "password-only";
     const usesPassword = authType === "password" || authType === "password-only" || authType === "both";
@@ -125,6 +129,24 @@ const Identity = ({ identity, onPatch, onDelete, onMoveToOrg, orgId, allowedAuth
                         <SelectBox options={authOptions} selected={authType} setSelected={touch(setAuthType)} />
                     </Field>
                 </div>
+                {showUsername && authType !== "ssh" && (
+                    <div className="server-identity__template">
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <Checkbox id={`use-template-${identity.id}`} checked={useTemplate}
+                                      onChange={(v) => { setUseTemplate(v); if (!v) touch(setUsernameTemplate)(""); }} />
+                            <label htmlFor={`use-template-${identity.id}`} style={{ cursor: "pointer" }}>
+                                {t("servers.dialog.identities.usernameTemplateToggle")}
+                            </label>
+                        </div>
+                        {useTemplate && (
+                            <Field label={t("servers.dialog.identities.usernameTemplate")}>
+                                <Input icon={mdiAccountCircleOutline} type="text" autoComplete="off"
+                                       placeholder={t("servers.dialog.identities.usernameTemplatePlaceholder")}
+                                       value={usernameTemplate} setValue={touch(setUsernameTemplate)} />
+                            </Field>
+                        )}
+                    </div>
+                )}
                 {usesPassword && (
                     <Field label={t("servers.dialog.identities.passwordField")}>
                         <Input icon={mdiLockOutline} type="password" id={`identity-password-${identity.id}`} name="password" placeholder={t("servers.dialog.identities.passwordField")} autoComplete="new-password" value={password} setValue={(v) => { touch(setPassword)(v); setPwTouched(true); }} />

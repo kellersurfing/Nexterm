@@ -13,6 +13,7 @@ import {
 import Icon from "@mdi/react";
 import Button from "@/common/components/Button";
 import IconInput from "@/common/components/IconInput";
+import Checkbox from "@/common/components/Checkbox/index.js";
 import SelectBox from "@/common/components/SelectBox";
 import "./styles.sass";
 
@@ -23,14 +24,16 @@ export const IdentityDialog = ({ open, onClose, identity, organizationId }) => {
 
     const [name, setName] = useState("");
     const [username, setUsername] = useState("");
+    const [usernameTemplate, setUsernameTemplate] = useState("");
+    const [useTemplate, setUseTemplate] = useState(false);
     const [authType, setAuthType] = useState("password");
     const [password, setPassword] = useState("");
     const [sshKey, setSshKey] = useState(null);
     const [passphrase, setPassphrase] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     
-    const draft = useMemo(() => ({ name, username, authType, password, sshKey, passphrase }),
-        [name, username, authType, password, sshKey, passphrase]);
+    const draft = useMemo(() => ({ name, username, usernameTemplate, authType, password, sshKey, passphrase }),
+        [name, username, usernameTemplate, authType, password, sshKey, passphrase]);
     const { isDirty, markClean } = useUnsavedChanges(draft);
 
     useEffect(() => {
@@ -38,6 +41,8 @@ export const IdentityDialog = ({ open, onClose, identity, organizationId }) => {
             if (isEditing) {
                 setName(identity.name || "");
                 setUsername(identity.username || "");
+                setUsernameTemplate(identity.usernameTemplate || "");
+                setUseTemplate(!!identity.usernameTemplate);
                 setAuthType(identity.type || "password");
                 setPassword("********");
                 setSshKey(identity.sshKey || null);
@@ -45,6 +50,7 @@ export const IdentityDialog = ({ open, onClose, identity, organizationId }) => {
                 markClean({
                     name: identity.name || "",
                     username: identity.username || "",
+                    usernameTemplate: identity.usernameTemplate || "",
                     authType: identity.type || "password",
                     password: "********",
                     sshKey: identity.sshKey || null,
@@ -59,11 +65,13 @@ export const IdentityDialog = ({ open, onClose, identity, organizationId }) => {
     const resetForm = () => {
         setName("");
         setUsername("");
+        setUsernameTemplate("");
+        setUseTemplate(false);
         setAuthType("password");
         setPassword("");
         setSshKey(null);
         setPassphrase("");
-        markClean({ name: "", username: "", authType: "password", password: "", sshKey: null, passphrase: "" });
+        markClean({ name: "", username: "", usernameTemplate: "", authType: "password", password: "", sshKey: null, passphrase: "" });
     };
 
     const readFile = (event) => {
@@ -101,6 +109,7 @@ export const IdentityDialog = ({ open, onClose, identity, organizationId }) => {
             const identityData = {
                 name: name.trim(),
                 username: authType === "password-only" ? undefined : (username.trim() || undefined),
+                usernameTemplate: usernameTemplate.trim() || null,
                 type: authType,
                 ...(authType === "password" || authType === "password-only"
                         ? { password: password === "********" ? undefined : password }
@@ -172,6 +181,26 @@ export const IdentityDialog = ({ open, onClose, identity, organizationId }) => {
                                            ]} />
                             </div>
                         </div>
+
+                        {(authType !== "ssh") && (
+                            <div className="form-group">
+                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                    <Checkbox id="useTemplateToggle" checked={useTemplate}
+                                              onChange={(v) => { setUseTemplate(v); if (!v) setUsernameTemplate(""); }} />
+                                    <label htmlFor="useTemplateToggle" style={{ cursor: "pointer", marginBottom: 0 }}>
+                                        {t('settings.identities.dialog.fields.usernameTemplateToggle')}
+                                    </label>
+                                </div>
+                                {useTemplate && (
+                                    <>
+                                        <label htmlFor="usernameTemplate" style={{ marginTop: "8px" }}>{t('settings.identities.dialog.fields.usernameTemplate')}</label>
+                                        <IconInput icon={mdiAccountCircleOutline} value={usernameTemplate} setValue={setUsernameTemplate}
+                                                   placeholder={t('settings.identities.dialog.fields.usernameTemplatePlaceholder')} id="usernameTemplate" />
+                                        <small style={{ opacity: 0.7 }}>{t('settings.identities.dialog.fields.usernameTemplateHelp')}</small>
+                                    </>
+                                )}
+                            </div>
+                        )}
 
                         {(authType === "password" || authType === "password-only" || authType === "both") && (
                             <div className="form-group">

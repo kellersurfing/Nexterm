@@ -31,7 +31,7 @@ export const IdentityCard = ({ identity, onEdit, onDelete }) => {
                 <Icon path={mdiKey} className="identity-icon" />
                 <div className="identity-details">
                     <h3>{identity.name}</h3>
-                    <p className="identity-username">{identity.username || t("settings.identities.noUsername")}</p>
+                    <p className="identity-username">{identity.usernameTemplate || identity.username || t("settings.identities.noUsername")}</p>
                     <div className="identity-tags">
                         <span className="identity-type">{getIdentityTypeLabel(identity.type)}</span>
                         {identity.inUse === false && (

@@ -2,6 +2,7 @@ const Identity = require('../models/Identity');
 const { listIdentities } = require("../controllers/identity");
 const { getEntryIdentityIds } = require("./folderInheritance");
 const { getEntryScope, isIdentityAllowedForEntry, isIdentityAllowedForScope } = require("./resourceValidation");
+const { resolveIdentityUsername } = require("./usernameTemplate");
 
 const CREDENTIALLESS_PROTOCOLS = ['telnet', 'demo'];
 
@@ -35,7 +36,7 @@ const resolveIdentity = async (entry, identityId, directIdentity = null, account
             || !isIdentityAllowedForScope(identity, scope.organizationId, accountId))) {
             return { identity: null, requiresIdentity, accessDenied: true };
         }
-        return identity;
+        return resolveIdentityUsername(identity, entry);
     }
 
     const entryIdentityIds = await getEntryIdentityIds(entry, { ...options, ...(accountId ? { accountId } : {}) });
@@ -43,7 +44,7 @@ const resolveIdentity = async (entry, identityId, directIdentity = null, account
     for (const entryIdentityId of entryIdentityIds) {
         if (accessibleIds && !accessibleIds.has(entryIdentityId)) continue;
         const identity = await Identity.findByPk(entryIdentityId);
-        if (identity && (!scope || isIdentityAllowedForScope(identity, scope.organizationId, accountId))) return identity;
+        if (identity && (!scope || isIdentityAllowedForScope(identity, scope.organizationId, accountId))) return resolveIdentityUsername(identity, entry);
     }
 
     return { identity: null, requiresIdentity };
