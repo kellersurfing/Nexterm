@@ -14,6 +14,19 @@ module.exports = db.define("accounts", {
         type: Sequelize.STRING,
         allowNull: false,
     },
+    /**
+     * Optional own identity (personal or private organization identity) that
+     * supplies username+password for connections (Settings -> Account -> PAM / Template).
+     */
+    personalIdentityId: {
+        type: Sequelize.INTEGER,
+        allowNull: true,
+        references: {
+            model: "identities",
+            key: "id",
+        },
+        onDelete: "SET NULL",
+    },
     password: {
         type: Sequelize.STRING,
         allowNull: false,

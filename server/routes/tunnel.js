@@ -54,6 +54,7 @@ module.exports = async (ws, req) => {
     try {
         const credentials = identity.isDirect && identity.directCredentials
             ? identity.directCredentials : await getIdentityCredentials(identity.id);
+        if (identity.accountPassword && credentials !== identity.directCredentials) credentials.password = identity.accountPassword;
 
         const host = entry.config?.ip;
         const port = entry.config?.port || 22;

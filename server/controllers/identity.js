@@ -21,6 +21,9 @@ const validateAccess = async (accountId, identity) => {
 
 const validateManageAccess = async (accountId, identity) => {
     if (!identity) return { valid: false, error: { code: 501, message: "Identity does not exist" } };
+    // Private organization identities (organizationId + accountId set) are owner-only,
+    // even for accounts that hold IDENTITIES_MANAGE on the organization.
+    if (identity.accountId && identity.accountId !== accountId) return { valid: false, error: { code: 403, message: "No permission to access this identity" } };
     if (identity.organizationId) {
         if (!(await hasOrganizationPermission(accountId, identity.organizationId, Permission.IDENTITIES_MANAGE)))
             return { valid: false, error: { code: 403, message: "You don't have permission to manage this organization's identities" } };
@@ -74,7 +77,14 @@ module.exports.listIdentities = async (accountId, { transaction = null, withUsag
     const personal = await Identity.findAll({ where: { accountId, organizationId: null }, transaction });
     const memberships = await OrganizationMember.findAll({ where: { accountId, status: "active" }, transaction });
     const orgIds = memberships.map(m => m.organizationId);
-    const org = orgIds.length ? await Identity.findAll({ where: { organizationId: { [Op.in]: orgIds } }, transaction }) : [];
+    // Shared organization identities (accountId null) plus this account's own private
+    // organization identities. Other users' private identities stay invisible.
+    const org = orgIds.length
+        ? await Identity.findAll({ where: { [Op.or]: [
+            { organizationId: { [Op.in]: orgIds }, accountId: null },
+            { organizationId: { [Op.in]: orgIds }, accountId },
+        ] }, transaction })
+        : [];
     
     const ids = [...personal, ...org].map(i => i.id);
     const usedIds = new Set();
@@ -85,19 +95,27 @@ module.exports.listIdentities = async (accountId, { transaction = null, withUsag
         [...entryLinks, ...folderLinks].forEach(row => usedIds.add(row.identityId));
     }
 
-    const format = (i, scope) => ({ id: i.id, name: i.name, type: i.type, username: i.username, organizationId: i.organizationId, accountId: i.accountId, entryId: i.entryId || null, ...(withUsage ? { inUse: usedIds.has(i.id) } : {}), scope });
+    const format = (i, scope) => ({ id: i.id, name: i.name, type: i.type, username: i.username, usernameTemplate: i.usernameTemplate || null, organizationId: i.organizationId, accountId: i.accountId, entryId: i.entryId || null, private: !!(i.organizationId && i.accountId), ...(withUsage ? { inUse: usedIds.has(i.id) } : {}), scope });
     return [...personal.map(i => format(i, 'personal')), ...org.map(i => format(i, 'organization'))];
 };
 
 const createIdentityData = async (accountId, config, transaction = null, entryId = null) => {
+    const { private: isPrivate, ...identityConfig } = config || {};
     if (config.organizationId) {
-        if (!(await hasOrganizationPermission(accountId, config.organizationId, Permission.IDENTITIES_MANAGE)))
+        // Private organization identities belong to a single user; every active member
+        // may create their own. Shared organization identities need IDENTITIES_MANAGE.
+        if (isPrivate) {
+            if (!(await hasOrganizationAccess(accountId, config.organizationId)))
+                return { code: 403, message: "You are not a member of this organization" };
+        } else if (!(await hasOrganizationPermission(accountId, config.organizationId, Permission.IDENTITIES_MANAGE)))
             return { code: 403, message: "You don't have permission to manage this organization's identities" };
     } else if (!(await hasAccountPermission(accountId, Permission.IDENTITIES_MANAGE))) {
         return { code: 403, message: "You don't have permission to manage identities" };
     }
     const identity = await Identity.create({
-        ...config, accountId: config.organizationId ? null : accountId, organizationId: config.organizationId || null,
+        ...identityConfig,
+        accountId: (config.organizationId && !isPrivate) ? null : accountId,
+        organizationId: config.organizationId || null,
         entryId,
         password: undefined, sshKey: undefined, passphrase: undefined,
     }, { transaction });
@@ -111,7 +129,7 @@ module.exports.createIdentity = async (accountId, config) => {
     const identity = await createIdentityData(accountId, config);
     if (identity.code) return identity;
 
-    logger.info("Identity created", { identityId: identity.id, name: identity.name, scope: config.organizationId ? 'organization' : 'personal' });
+    logger.info("Identity created", { identityId: identity.id, name: identity.name, scope: config.organizationId ? (config.private ? 'organization-private' : 'organization') : 'personal' });
     stateBroadcaster.broadcast("IDENTITIES", { accountId, organizationId: config.organizationId });
     return identity;
 };

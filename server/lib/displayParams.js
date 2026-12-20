@@ -6,10 +6,11 @@ const { createTicket, getNodeForServer, openVNCConsole } = require("../controlle
 const RUSTDESK_SERVER = "rs-ny.rustdesk.com";
 const RUSTDESK_KEY = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";
 
-const resolveCredentials = (identity) => {
-    return identity.isDirect && identity.directCredentials
-        ? identity.directCredentials
-        : getIdentityCredentials(identity.id);
+const resolveCredentials = async (identity) => {
+    if (identity.isDirect && identity.directCredentials) return identity.directCredentials;
+    const creds = await getIdentityCredentials(identity.id);
+    if (identity.accountPassword) creds.password = identity.accountPassword;
+    return creds;
 };
 
 const buildPveQemuParams = async (entry) => {
@@ -41,7 +42,10 @@ const buildRdpParams = async (cfg, identity, accountId) => {
     if (identity) {
         let username = identity.username;
         const credentials = await resolveCredentials(identity);
-        if (username?.includes("\\")) {
+        // Template-built usernames (e.g. PAM gateway logon strings) are passed
+        // verbatim - they may legitimately contain backslashes that are not a
+        // DOMAIN\user separator.
+        if (username?.includes("\\") && !identity.templateApplied) {
             const [domain, user] = username.split("\\");
             params.domain = domain;
             username = user;

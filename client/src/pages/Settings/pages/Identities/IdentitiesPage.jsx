@@ -5,7 +5,7 @@ import { UserContext } from "@/common/contexts/UserContext.jsx";
 import { Permission } from "@/common/utils/permissions.js";
 import { deleteRequest, getRequest } from "@/common/utils/RequestUtil.js";
 import { useToast } from "@/common/contexts/ToastContext.jsx";
-import { mdiPlus, mdiTrashCan, mdiPencil, mdiKey, mdiAccount, mdiDomain, mdiLinkOff } from "@mdi/js";
+import { mdiPlus, mdiTrashCan, mdiPencil, mdiKey, mdiAccount, mdiAccountLockOutline, mdiDomain, mdiLinkOff } from "@mdi/js";
 import Icon from "@mdi/react";
 import Button from "@/common/components/Button";
 import SelectBox from "@/common/components/SelectBox";
@@ -31,9 +31,15 @@ export const IdentityCard = ({ identity, onEdit, onDelete }) => {
                 <Icon path={mdiKey} className="identity-icon" />
                 <div className="identity-details">
                     <h3>{identity.name}</h3>
-                    <p className="identity-username">{identity.username || t("settings.identities.noUsername")}</p>
+                    <p className="identity-username">{identity.usernameTemplate || identity.username || t("settings.identities.noUsername")}</p>
                     <div className="identity-tags">
                         <span className="identity-type">{getIdentityTypeLabel(identity.type)}</span>
+                        {identity.private && (
+                            <span className="identity-unused" title={t("settings.identities.privateHint")}>
+                                <Icon path={mdiAccountLockOutline} />
+                                {t("settings.identities.privateBadge")}
+                            </span>
+                        )}
                         {identity.inUse === false && (
                             <span className="identity-unused" title={t("settings.identities.notInUseHint")}>
                                 <Icon path={mdiLinkOff} />

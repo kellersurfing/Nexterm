@@ -101,6 +101,12 @@ const StreamRenderer = ({
     const protocol = session.server?.config?.protocol || session.server?.protocol || session.server?.type;
     const isRdp = protocol === "rdp";
     const isMoonlight = protocol === "moonlight";
+    // "Do not update": keep the resolution that was active when connecting and
+    // only scale the streamed image (fit to height) instead of resizing the session.
+    const noResize = isRdp && (session.server?.resizeMethod || session.server?.config?.resizeMethod) === "none";
+    const noResizeRef = useRef(noResize);
+    noResizeRef.current = noResize;
+    const frozenSizeRef = useRef(null);
     const [pointerLocked, setPointerLocked] = useState(false);
     const pointerLockedRef = useRef(false);
     const [streamHeight, setStreamHeight] = useState(0);
@@ -215,8 +221,10 @@ const StreamRenderer = ({
         if (!cw || !ch || !dw || !dh) return;
 
         const density = window.devicePixelRatio || 1;
-        const fit = Math.min(cw / dw, ch / dh);
-        const fitsNatively = dw / density <= cw && dh / density <= ch && fit * density < NATIVE_SNAP_TOLERANCE;
+        const fit = noResizeRef.current
+            ? ch / dh
+            : Math.min(cw / dw, ch / dh);
+        const fitsNatively = !noResizeRef.current && dw / density <= cw && dh / density <= ch && fit * density < NATIVE_SNAP_TOLERANCE;
         const scale = (fitsNatively ? 1 / density : fit) * zoomRef.current;
         const scaleChanged = scale !== scaleRef.current;
         scaleRef.current = scale;
@@ -259,8 +267,25 @@ const StreamRenderer = ({
         if (!client || !ref.current || !canvas) return;
         const [cw, ch] = [ref.current.clientWidth, ref.current.clientHeight];
 
+        const density = window.devicePixelRatio || 1;
+        if (noResizeRef.current && cw > 0 && ch > 0 && canWriteRef.current && !isMoonlight) {
+            const scale = resolveScale(scaleSettingRef.current);
+            const monitor = activeMonitorRef.current;
+            const frozen = frozenSizeRef.current;
+            if (!frozen) {
+                const fw = toDisplayWidth(Math.round(cw * density));
+                const fh = toDisplayHeight(Math.round(ch * density));
+                client.sendResize(fw, fh, scale, monitor);
+                frozenSizeRef.current = { w: fw, h: fh, at: Date.now() };
+            } else if ((canvas.width !== frozen.w || canvas.height !== frozen.h)
+                && Date.now() - frozen.at >= SIZE_CONFIRM_INTERVAL) {
+                client.sendResize(frozen.w, frozen.h, scale, monitor);
+                frozenSizeRef.current = { ...frozen, at: Date.now() };
+            }
+            applyViewport();
+            return;
+        }
         if (cw > 0 && ch > 0 && canWriteRef.current && !isMoonlight) {
-            const density = window.devicePixelRatio || 1;
             const dw = toDisplayWidth(Math.round(cw * density));
             const dh = toDisplayHeight(Math.round(ch * density));
             const monitor = activeMonitorRef.current;
@@ -560,6 +585,7 @@ const StreamRenderer = ({
         lastSentRef.current = {
             w: client.hello.width, h: client.hello.height, monitor: pinnedMonitor ?? 0, scale: client.hello.scale, at: Date.now(),
         };
+        frozenSizeRef.current = null;
         confirmAttemptsRef.current = 0;
         onClientReady?.(client);
         registerDisplayRef?.(session.id, { sendKey: (pressed, keysym) => client.sendKey(pressed, keysym) });
@@ -605,6 +631,29 @@ const StreamRenderer = ({
 
         const heldButtons = new Set();
         const onMouseButton = (pressed) => (event) => {
+            // Mouse side buttons (back/forward): swallow them so the browser does
+            // not navigate, and forward them to the engine (button 3 = back, 4 = forward).
+            if (event.button === 3 || event.button === 4) {
+                if (pressed) {
+                    if (!container.contains(event.target)) return;
+                    event.preventDefault();
+                    heldButtons.add(event.button);
+                    if (canWriteRef.current) {
+                        const { x, y } = toDisplay(event);
+                        client.sendButton(event.button, true, x, y);
+                    }
+                    return;
+                }
+                const held = heldButtons.has(event.button);
+                if (!container.contains(event.target) && !held) return;
+                event.preventDefault();
+                heldButtons.delete(event.button);
+                if (held && canWriteRef.current) {
+                    const { x, y } = toDisplay(event);
+                    client.sendButton(event.button, false, x, y);
+                }
+                return;
+            }
             if (!BUTTONS.includes(event.button)) return;
             if (!pressed && !heldButtons.delete(event.button)) return;
             if (pressed) {
@@ -652,6 +701,16 @@ const StreamRenderer = ({
         window.addEventListener("mouseup", onMouseUp);
         container.addEventListener("wheel", onWheel, { passive: false });
         container.addEventListener("contextmenu", onContextMenu);
+        // While a stream session is mounted, side buttons must never reach the
+        // browser (back/forward navigation), even when the pointer is over the
+        // toolbar, tabs or sidebar. Forwarding to the host still only happens
+        // over the stream container (onMouseDown/onMouseUp above).
+        const swallowSideButtons = (event) => {
+            if (event.button === 3 || event.button === 4) event.preventDefault();
+        };
+        window.addEventListener("mousedown", swallowSideButtons, { capture: true });
+        window.addEventListener("mouseup", swallowSideButtons, { capture: true });
+        window.addEventListener("auxclick", swallowSideButtons, { capture: true });
         container.focus();
 
         const handleKeyDown = (event) => {
@@ -696,6 +755,9 @@ const StreamRenderer = ({
             container.removeEventListener("mousemove", onMouseMove);
             container.removeEventListener("mousedown", onMouseDown);
             window.removeEventListener("mouseup", onMouseUp);
+            window.removeEventListener("mousedown", swallowSideButtons, { capture: true });
+            window.removeEventListener("mouseup", swallowSideButtons, { capture: true });
+            window.removeEventListener("auxclick", swallowSideButtons, { capture: true });
             container.removeEventListener("wheel", onWheel);
             container.removeEventListener("contextmenu", onContextMenu);
             document.removeEventListener("pointerlockchange", onPointerLockChange);
@@ -714,6 +776,7 @@ const StreamRenderer = ({
 
             cursorRef.current = null;
             lastSentRef.current = { w: 0, h: 0, monitor: -1, scale: 0, at: 0 };
+            frozenSizeRef.current = null;
             confirmAttemptsRef.current = 0;
             monitorCountRef.current = 1;
             maxMonitorsRef.current = 1;

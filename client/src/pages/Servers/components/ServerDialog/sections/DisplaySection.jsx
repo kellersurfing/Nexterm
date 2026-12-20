@@ -9,6 +9,7 @@ import Field from "@/common/components/Field";
 const RESIZE_METHODS = [
     { label: "Display Update (recommended)", value: "display-update" },
     { label: "Reconnect", value: "reconnect" },
+    { label: "Do not update (scale to height)", value: "none" },
 ];
 
 const DISPLAY_SCALES = SCALE_STEPS.map(scale => ({ label: `${scale}%`, value: String(scale) }));
@@ -63,7 +64,7 @@ export const DisplayFields = ({ config, setConfig, fieldConfig }) => {
 
             {fieldConfig.showDisplaySettings && (
                 <Field label={t("servers.dialog.settings.display.resizeMethod")} configKey="resizeMethod">
-                    <SelectBox options={RESIZE_METHODS} selected={config.resizeMethod === "reconnect" ? "reconnect" : "display-update"}
+                    <SelectBox options={RESIZE_METHODS} selected={["reconnect", "none"].includes(config.resizeMethod) ? config.resizeMethod : "display-update"}
                                setSelected={(value) => update({ resizeMethod: value })} />
                 </Field>
             )}

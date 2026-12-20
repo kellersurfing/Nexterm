@@ -706,6 +706,10 @@
       "accountDetails": "Account details",
       "firstName": "First name",
       "lastName": "Last name",
+      "pamSection": "PAM / Template",
+      "personalIdentity": "Own identity (optional)",
+      "personalIdentityNone": "— None —",
+      "personalIdentityHint": "Your personal or private identity provides username and password for every connection — the username template stays on the shared server identity. Only identities that belong to you can be linked.",
       "appearance": "Appearance",
       "appearanceDescription": "Choose your preferred theme. Auto follows your system settings and adjusts based on time of day.",
       "themeAuto": "Auto",
@@ -1478,6 +1482,8 @@
       "noUsername": "No username",
       "notInUse": "Not in use",
       "notInUseHint": "Not linked to any server or folder",
+      "privateBadge": "Private",
+      "privateHint": "Only you can see and use this identity in this organization",
       "sshKey": "SSH Key",
       "password": "Password",
       "editIdentity": "Edit identity",
@@ -1502,7 +1508,13 @@
           "sshKey": "SSH Private Key",
           "passphrase": "Passphrase (optional)",
           "passphrasePlaceholder": "Enter passphrase (optional)",
-          "passphrasePlaceholderEdit": "Leave blank to keep current passphrase"
+          "passphrasePlaceholderEdit": "Leave blank to keep current passphrase",
+          "usernameTemplate": "Username Template (optional)",
+          "usernameTemplateToggle": "Use username template",
+          "usernameTemplatePlaceholder": "e.g. DOMAIN\\{username}+Role+DOMAIN\\{serverName}",
+          "usernameTemplateHelp": "Placeholders: {username}, {user}, {domain}, {serverName}, {ip}, {port}. {username} prefers each user's template username from Account settings, falling back to this identity's username.",
+          "privateToggle": "Private (only for me)",
+          "privateHint": "Only you can see and use this identity within the organization. Ideal for per-user PAM accounts combined with a username template."
         },
         "authTypes": {
           "password": "Password",
@@ -2005,6 +2017,9 @@
       "identities": {
         "identityName": "Identity Name",
         "username": "Username",
+        "usernameTemplateToggle": "Use username template",
+        "usernameTemplate": "Username template",
+        "usernameTemplatePlaceholder": "e.g. DOMAIN\\{username}+Role+DOMAIN\\{serverName}",
         "authentication": "Authentication",
         "passwordField": "Password",
         "userPassword": "Password",
@@ -2025,7 +2040,8 @@
         "shareToggle": "Share with organization",
         "inheritedHint": "Inherited from the folder settings.",
         "onlyMe": "Only me",
-        "onlyMeHint": "Only you can see and use this identity."
+        "onlyMeHint": "Only you can see and use this identity.",
+        "privateOrgToggle": "Only for me (private)"
       },
       "sections": {
         "general": "General",

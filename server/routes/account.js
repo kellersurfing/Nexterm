@@ -1,9 +1,9 @@
 const { Router } = require("express");
 const Joi = require("joi");
 const { route } = require("../utils/route");
-const { registerValidation, totpSetup, ownPasswordChangeValidation, updateNameValidation, updateSessionSyncValidation } = require("../validations/account");
+const { registerValidation, totpSetup, ownPasswordChangeValidation, updateNameValidation, updateSessionSyncValidation, updateTemplateUsernameValidation } = require("../validations/account");
 const { preferencesValidation } = require("../validations/preferences");
-const { createAccount, selfRegister, getFTSStatus, updateTOTP, changeOwnPassword, updateName, updateSessionSync, updatePreferences, searchUsers, updateAvatar, removeAvatar } = require("../controllers/account");
+const { createAccount, selfRegister, getFTSStatus, updateTOTP, changeOwnPassword, updateName, updateSessionSync, updatePreferences, searchUsers, updateAvatar, removeAvatar, updateTemplateUsername } = require("../controllers/account");
 const { startTotpSetup, verifyTotpCode } = require("../utils/totp");
 const express = require("express");
 const stateBroadcaster = require("../lib/StateBroadcaster");
@@ -38,6 +38,7 @@ app.get("/me", authenticate, route({
     res.json({
         id: req.user.id, username: req.user.username, totpEnabled: req.user.totpEnabled,
         firstName: req.user.firstName, lastName: req.user.lastName,
+        personalIdentityId: req.user.personalIdentityId || null,
         isAdmin, permissions,
         sessionSync: req.user.sessionSync, preferences: req.user.preferences || {},
         activeThemeId: req.user.activeThemeId || null,
@@ -124,6 +125,19 @@ app.patch("/name", authenticate, route({
     await updateName(req.user.id, req.body);
 
     res.json({ message: "Your name has been successfully updated." });
+});
+
+app.patch("/template-username", authenticate, route({
+    summary: "Update template credentials",
+    description: "Updates the authenticated user's own template username ({username} placeholder) and/or template password (used instead of the identity's password at connect time). Only the account owner can set them; admins cannot change them for others. The password is stored encrypted and never returned.",
+    body: updateTemplateUsernameValidation,
+}), async (req, res) => {
+    if (!req.user) return sendError(res, 401, 205, "You are not authenticated.");
+
+    const result = await updateTemplateUsername(req.user.id, req.body);
+    if (result?.code) return res.json(result);
+
+    res.json({ message: "Your template credentials have been successfully updated.", ...result });
 });
 
 app.post("/register", route({

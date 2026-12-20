@@ -1,0 +1,21 @@
+# Nexterm SBPAM: all-in-one image including the template-identity extension.
+# Based on the official development image (which ships the matching engine binary stack);
+# on top of it we layer the patched server code, the built frontend and the server dependencies.
+ARG BASE_IMAGE=nexterm/aio:development
+ARG SERVER_IMAGE=nexterm/server:sbpam
+
+FROM ${SERVER_IMAGE} AS serverbuild
+
+FROM ${BASE_IMAGE}
+
+# Remove leftovers: COPY would only merge the directories, which would leave
+# stale nested dependencies from the base image behind.
+RUN rm -rf /app/node_modules /app/server /app/dist
+
+COPY --from=serverbuild /app/server ./server
+COPY --from=serverbuild /app/dist ./dist
+COPY --from=serverbuild /app/node_modules ./node_modules
+COPY --from=serverbuild /app/package.json ./package.json
+
+EXPOSE 6989
+CMD ["/bin/sh", "docker-start.sh"]

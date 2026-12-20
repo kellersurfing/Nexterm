@@ -702,6 +702,10 @@
       "accountDetails": "Kontoangaben",
       "firstName": "Vorname",
       "lastName": "Nachname",
+      "pamSection": "PAM / Vorlage",
+      "personalIdentity": "Eigene Identität (optional)",
+      "personalIdentityNone": "— Keine —",
+      "personalIdentityHint": "Deine persönliche oder private Identität liefert Benutzername und Passwort für alle Verbindungen — das Benutzername-Template bleibt an der geteilten Server-Identität. Verknüpft werden können nur eigene Identitäten.",
       "appearance": "Erscheinungsbild",
       "appearanceDescription": "Wähle dein bevorzugtes Theme. Folgt automatisch deinen Systemeinstellungen und passt sich je nach Tageszeit an.",
       "themeAuto": "Auto",
@@ -1439,6 +1443,8 @@
       "noUsername": "Kein Nutzername",
       "notInUse": "Wird nicht verwendet",
       "notInUseHint": "Ist mit keinem Server und keinem Ordner verknüpft",
+      "privateBadge": "Privat",
+      "privateHint": "Nur du kannst diese Identität in dieser Organisation sehen und verwenden",
       "sshKey": "SSH-Schlüssel",
       "password": "Passwort",
       "editIdentity": "Identität bearbeiten",
@@ -1463,7 +1469,13 @@
           "sshKey": "Privater SSH-Schlüssel",
           "passphrase": "Passphrase (optional)",
           "passphrasePlaceholder": "Passphrase eingeben (optional)",
-          "passphrasePlaceholderEdit": "Leer lassen, um die aktuelle Passphrase zu behalten"
+          "passphrasePlaceholderEdit": "Leer lassen, um die aktuelle Passphrase zu behalten",
+          "usernameTemplate": "Benutzername-Vorlage (optional)",
+          "usernameTemplateToggle": "Benutzername-Vorlage verwenden",
+          "usernameTemplatePlaceholder": "z.B. DOMAIN\\{username}+Rolle+DOMAIN\\{serverName}",
+          "usernameTemplateHelp": "Platzhalter: {username}, {user}, {domain}, {serverName}, {ip}, {port}. {username} nutzt bevorzugt den Template-Benutzernamen aus den Kontoeinstellungen des Benutzers, sonst den Benutzernamen dieser Identität.",
+          "privateToggle": "Privat (nur für mich)",
+          "privateHint": "Nur du kannst diese Identität innerhalb der Organisation sehen und verwenden. Ideal für PAM-Konten pro Benutzer in Kombination mit einer Benutzername-Vorlage."
         },
         "authTypes": {
           "password": "Passwort",
@@ -1956,6 +1968,9 @@
       "identities": {
         "identityName": "Identität Name",
         "username": "Benutzername",
+        "usernameTemplateToggle": "Benutzername-Vorlage verwenden",
+        "usernameTemplate": "Benutzername-Vorlage",
+        "usernameTemplatePlaceholder": "z.B. DOMAIN\\{username}+Rolle+DOMAIN\\{serverName}",
         "authentication": "Authentifizierung",
         "passwordField": "Passwort",
         "userPassword": "Passwort",
@@ -1976,7 +1991,8 @@
         "shareToggle": "Mit Organisation teilen",
         "inheritedHint": "Von den Ordnereinstellungen vererbt.",
         "onlyMe": "Nur mir",
-        "onlyMeHint": "Nur du kannst diese Identität sehen und verwenden."
+        "onlyMeHint": "Nur du kannst diese Identität sehen und verwenden.",
+        "privateOrgToggle": "Nur für mich (privat)"
       },
       "sections": {
         "general": "Allgemein",

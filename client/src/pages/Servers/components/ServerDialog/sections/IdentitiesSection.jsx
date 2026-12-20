@@ -11,6 +11,7 @@ import { SectionBlock, SettingRow } from "@/common/components/SectionedDialog";
 import Field from "@/common/components/Field";
 import Tooltip from "@/common/components/Tooltip";
 import { useToast } from "@/common/contexts/ToastContext.jsx";
+import Checkbox from "@/common/components/Checkbox/index.js";
 
 const isNewId = (id) => !id || String(id).startsWith("new-");
 
@@ -20,9 +21,11 @@ export const buildIdentityPayload = (identity, fallbackName = "") => {
     const payload = {
         name: identity.name?.trim() || username || fallbackName,
         username,
+        usernameTemplate: identity.usernameTemplate?.trim() || null,
         type: authType,
     };
     if (identity.organizationId) payload.organizationId = identity.organizationId;
+    if (identity.private && identity.organizationId) payload.private = true;
 
     const usesPassword = authType !== "ssh";
     const usesKey = authType === "ssh" || authType === "both";
@@ -50,6 +53,8 @@ const Identity = ({ identity, onPatch, onDelete, onMoveToOrg, orgId, allowedAuth
     const isOrg = identity.scope === "organization";
     const [name, setName] = useState(identity.name || "");
     const [username, setUsername] = useState(identity.username || "");
+    const [usernameTemplate, setUsernameTemplate] = useState(identity.usernameTemplate || "");
+    const [useTemplate, setUseTemplate] = useState(!!identity.usernameTemplate);
     const [authType, setAuthType] = useState(identity.authType || identity.type || (allowedAuthTypes?.[0] || "password"));
     const [password, setPassword] = useState(identity.password || "");
     const [sshKey, setSshKey] = useState(identity.sshKey || null);
@@ -79,21 +84,21 @@ const Identity = ({ identity, onPatch, onDelete, onMoveToOrg, orgId, allowedAuth
     useEffect(() => {
         if (!edited.current) return;
         onPatch(identity.id, {
-            name, username, authType,
+            name, username, usernameTemplate, authType,
             ...(authType === "password" || authType === "password-only"
                 ? { password, passwordTouched: pwTouched || isNew || password !== "" }
                 : authType === "both"
                 ? { password, passwordTouched: pwTouched || isNew || password !== "", sshKey, passphrase, passphraseTouched: ppTouched || passphrase !== "" }
                 : { sshKey, passphrase, passphraseTouched: ppTouched || passphrase !== "" }),
         });
-    }, [name, username, authType, password, sshKey, passphrase, identity.id, pwTouched, ppTouched, isNew]);
+    }, [name, username, usernameTemplate, authType, password, sshKey, passphrase, identity.id, pwTouched, ppTouched, isNew]);
 
     const showUsername = authType !== "password-only";
     const usesPassword = authType === "password" || authType === "password-only" || authType === "both";
     const usesKey = authType === "ssh" || authType === "both";
     const deletesIdentity = isNew || Boolean(identity.entryId);
 
-    const isPrivate = Boolean(orgId) && !isOrg;
+    const isPrivate = (Boolean(orgId) && !isOrg) || (isOrg && Boolean(identity.private));
     const scopeIcon = isInherited ? mdiFolderOutline : isPrivate ? mdiAccountLockOutline : isGlobal && onToggleGlobal ? mdiEarth : mdiKeyVariant;
     const scopeHint = isInherited ? t("servers.dialog.identities.inheritedHint") : isPrivate ? t("servers.dialog.identities.onlyMeHint") : null;
 
@@ -125,6 +130,24 @@ const Identity = ({ identity, onPatch, onDelete, onMoveToOrg, orgId, allowedAuth
                         <SelectBox options={authOptions} selected={authType} setSelected={touch(setAuthType)} />
                     </Field>
                 </div>
+                {showUsername && authType !== "ssh" && (
+                    <div className="server-identity__template">
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <Checkbox id={`use-template-${identity.id}`} checked={useTemplate}
+                                      onChange={(v) => { setUseTemplate(v); if (!v) touch(setUsernameTemplate)(""); }} />
+                            <label htmlFor={`use-template-${identity.id}`} style={{ cursor: "pointer" }}>
+                                {t("servers.dialog.identities.usernameTemplateToggle")}
+                            </label>
+                        </div>
+                        {useTemplate && (
+                            <Field label={t("servers.dialog.identities.usernameTemplate")}>
+                                <Input icon={mdiAccountCircleOutline} type="text" autoComplete="off"
+                                       placeholder={t("servers.dialog.identities.usernameTemplatePlaceholder")}
+                                       value={usernameTemplate} setValue={touch(setUsernameTemplate)} />
+                            </Field>
+                        )}
+                    </div>
+                )}
                 {usesPassword && (
                     <Field label={t("servers.dialog.identities.passwordField")}>
                         <Input icon={mdiLockOutline} type="password" id={`identity-password-${identity.id}`} name="password" placeholder={t("servers.dialog.identities.passwordField")} autoComplete="new-password" value={password} setValue={(v) => { touch(setPassword)(v); setPwTouched(true); }} />
@@ -147,6 +170,11 @@ const Identity = ({ identity, onPatch, onDelete, onMoveToOrg, orgId, allowedAuth
                         <SettingRow id={`identity-share-${identity.id}`} icon={mdiAccountGroup} checked={isOrg}
                                     label={t("servers.dialog.identities.shareToggle")}
                                     onChange={(share) => onPatch(identity.id, share ? { scope: "organization", organizationId: orgId } : { scope: "personal", organizationId: null })} />
+                    )}
+                    {isNew && orgId && isOrg && (
+                        <SettingRow id={`identity-private-${identity.id}`} icon={mdiAccountLockOutline} checked={Boolean(identity.private)}
+                                    onChange={(priv) => onPatch(identity.id, { private: priv })}
+                                    label={t("servers.dialog.identities.privateOrgToggle")} />
                     )}
                     {onToggleGlobal && (
                         <SettingRow id={`identity-global-${identity.id}`} icon={mdiEarth} checked={isGlobal}

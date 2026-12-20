@@ -6,6 +6,7 @@ const Account = require("../models/Account");
 const MonitoringSnapshot = require("../models/MonitoringSnapshot");
 const { validateEntryAccess } = require("./entry");
 const { getIdentityCredentials, getIdentity } = require("./identity");
+const { getAccountTemplateContext } = require("../utils/templateCredentials");
 const { getOrganizationAuditSettingsInternal, createAuditLog, AUDIT_ACTIONS, RESOURCE_TYPES, CONNECTION_REASON_REQUIRED } = require("./audit");
 const { resolveIdentity } = require("../utils/identityResolver");
 const { Permission } = require("../permissions/registry");
@@ -526,7 +527,8 @@ const pasteIdentityPassword = async (accountId, sessionId, ipAddress = null, use
     if (identity?.code) return identity;
 
     const creds = await getIdentityCredentials(identityId);
-    const password = creds?.password;
+    // The requesting user's own template password wins over the identity's.
+    const password = (await getAccountTemplateContext(accountId)).password || creds?.password;
     if (!password) return { code: 400, message: 'Identity does not contain a password' };
 
     const connection = SessionManager.getConnection(sessionId);

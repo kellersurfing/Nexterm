@@ -44,6 +44,7 @@ const execCommand = async (accountId, entryId, identityId, command, { connection
     }
 
     const credentials = await getIdentityCredentials(identity.id);
+    if (identity.accountPassword) credentials.password = identity.accountPassword;
     const params = buildSSHParams(identity, credentials);
     const host = entry.config?.ip;
     const port = entry.config?.port || 22;

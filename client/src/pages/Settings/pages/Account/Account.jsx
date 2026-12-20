@@ -1,11 +1,12 @@
 import IconInput from "@/common/components/IconInput";
 import "./styles.sass";
 import { mdiAccountCircleOutline, mdiAccountEdit, mdiShieldLockOutline, mdiCameraOutline, mdiClose, mdiShieldCheck, mdiLockReset, mdiTranslate, mdiSync, mdiCloudSync, mdiCloudOffOutline, mdiWeb, mdiTabUnselected, mdiFingerprint, mdiKeyVariant, mdiPencil, mdiTrashCan, mdiPlus, mdiApi } from "@mdi/js";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import LetterAvatar from "@/common/components/LetterAvatar";
 import { createSquareAvatar, MAX_AVATAR_INPUT_SIZE } from "@/common/utils/imageUtils.js";
 import { uploadFile } from "@/common/utils/RequestUtil.js";
 import { UserContext } from "@/common/contexts/UserContext.jsx";
+import { IdentityContext } from "@/common/contexts/IdentityContext.jsx";
 import { usePreferences } from "@/common/contexts/PreferencesContext.jsx";
 import Button from "@/common/components/Button";
 import { patchRequest, postRequest, getRequest, deleteRequest } from "@/common/utils/RequestUtil.js";
@@ -41,6 +42,7 @@ export const Account = () => {
     const [apiKeyToDelete, setApiKeyToDelete] = useState(null);
 
     const { user, login, sessionToken } = useContext(UserContext);
+    const { identities, loadIdentities } = useContext(IdentityContext);
     const demoGuest = isDemoGuest(user);
     const { isGroupSynced, toggleGroupSync, language, setLanguage } = usePreferences();
     const { sendToast } = useToast();
@@ -118,6 +120,17 @@ export const Account = () => {
                 setTimeout(() => {
                     setUpdatedField(null);
                 }, 1500);
+            })
+            .catch(err => console.error(err));
+    };
+
+    const updateTemplateCredentials = (payload, reset) => {
+        patchRequest("accounts/template-username", payload)
+            .then(() => {
+                login();
+                reset?.();
+                setUpdatedField(Object.keys(payload)[0]);
+                setTimeout(() => setUpdatedField(null), 1500);
             })
             .catch(err => console.error(err));
     };
@@ -225,8 +238,16 @@ export const Account = () => {
         setApiKeyToDelete(null);
     };
 
+    const personalIdentityOptions = useMemo(() => [
+        { value: "", label: t("settings.account.personalIdentityNone") },
+        ...(identities || [])
+            .filter(i => !i.entryId && (i.scope === "personal" || i.private))
+            .map(i => ({ value: i.id, label: i.name })),
+    ], [identities, t]);
+
     useEffect(() => {
         if (user) {
+            loadIdentities();
             setFirstName(user.firstName);
             setLastName(user.lastName);
             setSessionSync(user.sessionSync || "same_browser");
@@ -301,6 +322,19 @@ export const Account = () => {
                                    value={lastName} setValue={setLastName}
                                    customClass={updatedField === "lastName" ? " fd-updated" : ""}
                                    onBlur={(event) => updateName({ lastName: event.target.value })} />
+                    </div>
+                </div>
+            </div>
+
+            <div className="account-section settings-page-section">
+                <SettingsHeading><Icon path={mdiKeyVariant} size={0.8} style={{marginRight: '8px'}} />{t("settings.account.pamSection")}</SettingsHeading>
+                <div className="section-inner">
+                    <div className="form-group">
+                        <label htmlFor="personalIdentity">{t("settings.account.personalIdentity")}</label>
+                        <SelectBox options={personalIdentityOptions}
+                                   selected={user?.personalIdentityId ?? ""}
+                                   setSelected={(v) => updateTemplateCredentials({ personalIdentityId: v === "" ? null : v })} />
+                        <p className="form-field__hint">{t("settings.account.personalIdentityHint")}</p>
                     </div>
                 </div>
             </div>

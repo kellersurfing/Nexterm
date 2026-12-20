@@ -43,6 +43,10 @@ module.exports = db.define(
             type: Sequelize.STRING,
             allowNull: true,
         },
+        usernameTemplate: {
+            type: Sequelize.STRING(512),
+            allowNull: true,
+        },
     },
     {
         freezeTableName: true,

@@ -100,6 +100,25 @@ module.exports.updateName = async (id, configuration) => {
     await Account.update({ firstName, lastName }, { where: { id } });
 };
 
+module.exports.updateTemplateUsername = async (id, configuration) => {
+    const result = {};
+    if (configuration.personalIdentityId !== undefined) {
+        if (configuration.personalIdentityId === null) {
+            await Account.update({ personalIdentityId: null }, { where: { id } });
+            result.personalIdentityId = null;
+        } else {
+            // Only the account's own identities (personal or private org) may be linked.
+            const identity = await Identity.findByPk(configuration.personalIdentityId);
+            if (!identity || identity.accountId !== id) {
+                return { code: 403, message: "You can only link your own personal or private identities" };
+            }
+            await Account.update({ personalIdentityId: identity.id }, { where: { id } });
+            result.personalIdentityId = identity.id;
+        }
+    }
+    return result;
+};
+
 module.exports.updateAvatar = async (id, buffer) => {
     const account = await Account.findByPk(id);
 

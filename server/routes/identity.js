@@ -35,7 +35,7 @@ app.put("/", route({
         details: {
             identityName: req.body.name,
             identityType: req.body.type,
-            scope: req.body.organizationId ? 'organization' : 'personal',
+            scope: req.body.organizationId ? (req.body.private ? 'organization-private' : 'organization') : 'personal',
         },
         ipAddress: req.ip,
         userAgent: req.headers?.["user-agent"],

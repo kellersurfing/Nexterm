@@ -42,9 +42,11 @@ const requireSession = (sessionId) => {
 };
 
 const resolveCredentials = async (identity) => {
-    return identity.isDirect && identity.directCredentials
-        ? identity.directCredentials
-        : await getIdentityCredentials(identity.id);
+    if (identity.isDirect && identity.directCredentials) return identity.directCredentials;
+    const creds = await getIdentityCredentials(identity.id);
+    // Per-account template password (Settings → Account) wins over the identity's.
+    if (identity.accountPassword) creds.password = identity.accountPassword;
+    return creds;
 };
 
 const buildSSHParams = (identity, credentials) => {

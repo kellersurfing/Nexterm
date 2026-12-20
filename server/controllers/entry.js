@@ -455,6 +455,7 @@ module.exports.listEntries = async (accountId) => {
                 notes: config?.notes || "",
                 showNoteInList: Boolean(config?.showNoteInList),
                 displayScale: config?.displayScale,
+                resizeMethod: config?.resizeMethod,
                 relativeMouse: config?.relativeMouse === true,
             };
         }

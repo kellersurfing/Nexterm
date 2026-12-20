@@ -28,3 +28,8 @@ module.exports.updateNameValidation = Joi.object({
 module.exports.updateSessionSyncValidation = Joi.object({
     sessionSync: Joi.string().valid('across_devices', 'same_browser', 'same_tab').required(),
 });
+
+module.exports.updateTemplateUsernameValidation = Joi.object({
+    personalIdentityId: Joi.number().integer().allow(null)
+        .description("Own identity (personal or private organization) supplying username+password for connections; null removes it"),
+}).or("personalIdentityId");
